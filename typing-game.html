@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StrikeType</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap');
+        body { font-family:'Orbitron',sans-serif; overflow:hidden; background:#000; margin:0; }
+        @keyframes shake { 0%,100%{transform:translate(0,0)} 25%{transform:translate(-6px,0)} 75%{transform:translate(6px,0)} }
+        .shake-anim { animation:shake 0.1s ease-in-out infinite; }
+        .bubble-glow { box-shadow:0 0 20px rgba(56,189,248,.2),inset 0 0 10px rgba(56,189,248,.1); }
+        .bubble-active { border-color:#fbbf24!important; box-shadow:0 0 30px rgba(251,191,36,.4); background:rgba(251,191,36,.05); }
+        .bubble-complete { border-color:#22d3ee!important; box-shadow:0 0 40px rgba(34,211,238,.5); opacity:.9; }
+        @keyframes recoilAnim { 0%{transform:translateY(0)} 50%{transform:translateY(6px)} 100%{transform:translateY(0)} }
+        .recoil { animation:recoilAnim .2s ease-out; }
+        @keyframes progressPulse { 0%,100%{box-shadow:0 0 8px rgba(34,211,238,.4)} 50%{box-shadow:0 0 18px rgba(34,211,238,.9)} }
+        .progress-bar-glow { animation:progressPulse 1.5s ease-in-out infinite; }
+        @keyframes nearComplete { 0%,100%{box-shadow:0 0 10px rgba(251,191,36,.5)} 50%{box-shadow:0 0 25px rgba(251,191,36,1)} }
+        .progress-bar-near { animation:nearComplete .8s ease-in-out infinite; }
+        @keyframes pipReady { 0%,100%{box-shadow:0 0 6px #f59e0b,0 0 12px #f59e0b} 50%{box-shadow:0 0 14px #fbbf24,0 0 28px #fbbf24} }
+        .pip-ready { animation:pipReady .7s ease-in-out infinite; }
+        @keyframes specialReadyAnim { 0%,100%{box-shadow:0 0 10px rgba(251,191,36,.6),0 0 30px rgba(251,191,36,.2);transform:scale(1)} 50%{box-shadow:0 0 20px rgba(251,191,36,1),0 0 50px rgba(251,191,36,.4);transform:scale(1.04)} }
+        .special-ready-pulse { animation:specialReadyAnim .8s ease-in-out infinite; }
+        @keyframes shockwaveExpand { 0%{transform:translate(-50%,-50%) scale(0);opacity:1} 100%{transform:translate(-50%,-50%) scale(1);opacity:0} }
+        .shockwave-ring { position:absolute;border-radius:50%;pointer-events:none;animation:shockwaveExpand .7s ease-out forwards; }
+        @keyframes screenFlash { 0%{opacity:.55} 100%{opacity:0} }
+        .screen-flash { position:absolute;inset:0;background:radial-gradient(ellipse at 50% 100%,rgba(251,191,36,.45) 0%,rgba(251,191,36,.1) 50%,transparent 80%);pointer-events:none;animation:screenFlash .6s ease-out forwards;z-index:60; }
+        @keyframes redFlash { 0%{opacity:.4} 100%{opacity:0} }
+        .red-flash { position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(239,68,68,.5) 0%,transparent 70%);pointer-events:none;animation:redFlash .4s ease-out forwards;z-index:60; }
+        @keyframes bubbleDestroy { 0%{opacity:1;transform:scale(1)} 60%{opacity:.6;transform:scale(1.3)} 100%{opacity:0;transform:scale(.5)} }
+        .bubble-destroying { animation:bubbleDestroy .35s ease-out forwards; }
+        @keyframes specialLabel { 0%{opacity:1;transform:translateX(-50%) translateY(0) scale(1.2)} 100%{opacity:0;transform:translateX(-50%) translateY(-60px) scale(.9)} }
+        .special-label { animation:specialLabel 1s ease-out forwards; }
+        @keyframes warningScan { 0%{transform:translateY(-100%)} 100%{transform:translateY(100vh)} }
+        .warning-scan { position:absolute;left:0;right:0;height:4px;background:linear-gradient(transparent,rgba(239,68,68,.6),transparent);animation:warningScan 1.2s linear infinite;pointer-events:none; }
+        @keyframes glitchText { 0%,80%,100%{clip-path:none;transform:none} 82%{clip-path:inset(30% 0 50% 0);transform:translateX(-4px)} 84%{clip-path:inset(60% 0 10% 0);transform:translateX(4px)} 86%{clip-path:inset(10% 0 80% 0);transform:translateX(-2px)} 88%{clip-path:none;transform:none} }
+        .glitch-text { animation:glitchText 2s ease-in-out infinite; }
+        @keyframes bossEnter { 0%{transform:translateX(-50%) translateY(-200px);opacity:0} 100%{transform:translateX(-50%) translateY(0);opacity:1} }
+        .boss-enter { animation:bossEnter .6s cubic-bezier(.175,.885,.32,1.275) forwards; }
+        @keyframes bossAura { 0%,100%{box-shadow:0 0 30px rgba(239,68,68,.4),0 0 60px rgba(239,68,68,.15),inset 0 0 20px rgba(239,68,68,.1)} 50%{box-shadow:0 0 50px rgba(239,68,68,.7),0 0 100px rgba(239,68,68,.3),inset 0 0 30px rgba(239,68,68,.2)} }
+        .boss-aura { animation:bossAura 1.2s ease-in-out infinite; }
+        @keyframes bossDie { 0%{opacity:1;transform:translateX(-50%) scale(1);filter:brightness(1)} 30%{opacity:1;transform:translateX(-50%) scale(1.1);filter:brightness(4)} 60%{opacity:.5;transform:translateX(-50%) scale(1.3);filter:brightness(0)} 100%{opacity:0;transform:translateX(-50%) scale(.2);filter:brightness(0)} }
+        .boss-dying { animation:bossDie .8s ease-out forwards; }
+        @keyframes hpShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px)} 75%{transform:translateX(3px)} }
+        .hp-shake { animation:hpShake .15s ease-in-out 2; }
+        @keyframes warningDotPulse { 0%,100%{transform:scale(1);opacity:.6} 50%{transform:scale(1.4);opacity:1} }
+        .warning-dot { animation:warningDotPulse .5s ease-in-out infinite; }
+        @keyframes lcFadeIn { 0%{opacity:0} 100%{opacity:1} }
+        @keyframes lcSlideUp { 0%{opacity:0;transform:translateY(60px) scale(.8)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+        @keyframes lcStar { 0%{opacity:0;transform:scale(0) rotate(-30deg)} 60%{transform:scale(1.3) rotate(5deg)} 100%{opacity:1;transform:scale(1) rotate(0deg)} }
+        @keyframes lcRankPulse { 0%,100%{text-shadow:0 0 20px currentColor} 50%{text-shadow:0 0 60px currentColor,0 0 100px currentColor} }
+        @keyframes lcScanline { 0%{transform:translateY(0);opacity:.06} 100%{transform:translateY(100%);opacity:0} }
+        .lc-overlay { animation:lcFadeIn .4s ease-out forwards; }
+        .lc-card { animation:lcSlideUp .5s cubic-bezier(.175,.885,.32,1.275) .2s both; }
+        .lc-title { animation:lcSlideUp .5s ease-out .4s both; }
+        .lc-score { animation:lcSlideUp .4s ease-out .7s both; }
+        .lc-star-1 { animation:lcStar .4s ease-out .9s both; }
+        .lc-star-2 { animation:lcStar .4s ease-out 1.05s both; }
+        .lc-star-3 { animation:lcStar .4s ease-out 1.2s both; }
+        .lc-rank { animation:lcRankPulse 1.5s ease-in-out infinite,lcSlideUp .5s ease-out 1.1s both; }
+        .lc-btn { animation:lcSlideUp .4s ease-out 1.4s both; }
+        .lc-scanline { position:absolute;left:0;right:0;height:40px;background:linear-gradient(transparent,rgba(34,211,238,.08),transparent);animation:lcScanline 2s linear infinite; }
+    </style>
+</head>
+<body>
+<div id="app" class="relative w-full h-screen text-white overflow-hidden select-none" style="background:#000">
+
+    <!-- Main game canvas: stars + bullets + particles (all non-Vue) -->
+    <canvas id="gameCanvas" class="absolute inset-0 pointer-events-none" style="z-index:1;"></canvas>
+
+    <div v-if="showFlash" class="screen-flash"></div>
+    <div v-if="showRedFlash" class="red-flash"></div>
+
+    <div v-for="sw in shockwaves" :key="sw.id" class="shockwave-ring"
+         :style="{left:sw.x+'px',top:sw.y+'px',width:sw.size+'px',height:sw.size+'px',
+                  border:'3px solid rgba(251,191,36,'+sw.opacity+')',
+                  boxShadow:'0 0 20px rgba(251,191,36,.5)',animationDuration:sw.duration+'ms',zIndex:62}"></div>
+
+    <div v-if="showSpecialLabel" class="special-label absolute z-[70] text-yellow-400 font-black text-2xl tracking-[.3em] whitespace-nowrap drop-shadow-[0_0_20px_rgba(251,191,36,1)]" :style="{left:'50%',bottom:'120px'}">⚡ NEURAL SURGE ⚡</div>
+
+    <!-- BOSS WARNING -->
+    <div v-if="showBossWarning" class="absolute inset-0 z-[90] flex flex-col items-center justify-center" style="background:rgba(0,0,0,.93)">
+        <div class="warning-scan"></div>
+        <div class="text-red-600 text-[10px] tracking-[.8em] mb-6 opacity-80">— HOSTILE ENTITY DETECTED —</div>
+        <div class="glitch-text text-red-500 font-black text-8xl tracking-tighter mb-3 drop-shadow-[0_0_40px_rgba(239,68,68,1)]">WARNING</div>
+        <div class="text-red-400 text-[11px] tracking-[.5em] mb-10 uppercase">Neural Boss Incoming</div>
+        <div class="flex gap-4">
+            <div v-for="i in 5" :key="i" class="warning-dot w-3 h-3 rounded-full" :class="i<=bossWarningCount?'bg-red-500 shadow-[0_0_12px_#ef4444]':'bg-slate-800'"></div>
+        </div>
+    </div>
+
+    <!-- BOSS -->
+    <div v-if="boss && !boss.isDead" class="absolute z-30"
+         :class="[boss.isEntering?'boss-enter':'',boss.isDying?'boss-dying':'']"
+         :style="{top:boss.y+'px',left:'50%',width:'540px',transform:(boss.isEntering||boss.isDying)?'':'translateX(-50%)'}">
+        <div class="text-center mb-2"><span class="text-red-400 text-[9px] tracking-[.5em] opacity-80">⚠ NEURAL BOSS ⚠</span></div>
+        <div class="mb-3 px-1" :class="{'hp-shake':boss.hpShake}">
+            <div class="flex justify-between text-[8px] mb-1">
+                <span class="text-red-400 tracking-widest">INTEGRITY</span>
+                <span class="text-red-300 font-black">{{ boss.wordsLeft }} / {{ boss.words.length }}</span>
+            </div>
+            <div class="w-full bg-slate-900 h-3 border border-red-900/60 overflow-hidden rounded-sm">
+                <div class="h-full rounded-sm transition-all duration-300"
+                     :style="{width:(boss.wordsLeft/boss.words.length*100)+'%',background:boss.wordsLeft<=1?'#ef4444':boss.wordsLeft<=2?'#f97316':'#dc2626'}"></div>
+            </div>
+        </div>
+        <div class="boss-aura border-2 border-red-600/80 bg-slate-900/85 backdrop-blur-sm rounded-xl px-6 py-5 relative" :class="{'shake-anim !border-red-400':boss.isShaking}">
+            <div v-if="boss.wrongChar" class="absolute left-1/2 -translate-x-1/2 -top-8 text-red-400 font-black text-3xl animate-pulse">{{ boss.wrongChar }}</div>
+            <div class="flex flex-wrap gap-x-4 gap-y-2 justify-center items-center">
+                <template v-for="(word,wi) in boss.words" :key="wi">
+                    <span v-if="wi<boss.currentWordIndex" class="text-xl font-black tracking-wider text-slate-600 line-through opacity-35">{{ word }}</span>
+                    <span v-else-if="wi===boss.currentWordIndex" class="text-xl font-black tracking-wider">
+                        <span class="text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,.8)]">{{ word.substring(0,boss.typedIndex) }}</span><span class="text-red-300">{{ word.substring(boss.typedIndex) }}</span>
+                    </span>
+                    <span v-else class="text-xl font-black tracking-wider text-red-400/55">{{ word }}</span>
+                    <span v-if="wi<boss.words.length-1&&wi>=boss.currentWordIndex" class="text-red-800 text-sm">▸</span>
+                </template>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Stats -->
+    <div class="absolute top-6 left-6 z-50">
+        <div class="text-[10px] tracking-[.4em] text-cyan-500 mb-1 opacity-70">{{ gameMode==='endless'?'WAVE':'LEVEL' }}</div>
+        <div class="text-4xl font-black drop-shadow-[0_0_10px_rgba(34,211,238,.5)]">{{ currentLevel }}</div>
+        <div class="mt-4">
+            <div class="text-[10px] tracking-[.4em] text-cyan-500 mb-1 opacity-70">DATA COLLECTED</div>
+            <div class="text-3xl font-black drop-shadow-[0_0_10px_rgba(34,211,238,.5)]">{{ score }}</div>
+        </div>
+        <div class="mt-4 flex gap-1.5">
+            <div v-for="i in 5" :key="i" class="h-1.5 w-6 rounded-full transition-all duration-300" :class="i<=(5-missed)?'bg-cyan-400 shadow-[0_0_10px_#22d3ee]':'bg-slate-800'"></div>
+        </div>
+        <div v-if="gameStarted&&!isPaused" class="mt-5">
+            <div class="text-[9px] tracking-[.3em] mb-2 transition-colors duration-300" :class="specialReady?'text-yellow-400':'text-slate-500 opacity-70'">
+                {{ specialReady?'SURGE READY':'SURGE · '+killStreak+'/5' }}
+            </div>
+            <div class="flex gap-1.5 mb-2">
+                <div v-for="i in 5" :key="i" class="h-2 w-5 rounded-sm transition-all duration-200" :class="i<=killStreak?(specialReady?'bg-yellow-400 pip-ready':'bg-yellow-500 shadow-[0_0_8px_#f59e0b]'):'bg-slate-800'"></div>
+            </div>
+            <div v-if="specialReady" class="special-ready-pulse border border-yellow-500/60 bg-yellow-500/10 px-3 py-1.5 text-center cursor-pointer" @click="activateSpecial">
+                <div class="text-[8px] text-yellow-300 tracking-[.25em]">PRESS ENTER</div>
+            </div>
+        </div>
+    </div>
+
+    <button v-if="gameStarted&&!isPaused" @click="togglePause" class="absolute top-6 right-6 z-50 w-10 h-10 flex items-center justify-center border-2 border-cyan-500 text-cyan-400 hover:bg-cyan-500 hover:text-slate-950 transition-all">
+        <span class="flex gap-[4px]"><span class="w-[3px] h-[14px] bg-current rounded-sm"></span><span class="w-[3px] h-[14px] bg-current rounded-sm"></span></span>
+    </button>
+
+    <!-- Progress bar -->
+    <div v-if="gameStarted&&!isPaused&&!boss" class="absolute bottom-[-40px] left-0 right-0 z-50 px-4 pb-12">
+        <div class="flex justify-between items-center mb-1 px-1">
+            <span class="text-[9px] tracking-[.3em] text-cyan-500 opacity-70 uppercase">{{ gameMode==='endless'?'Wave Progress':'Level Progress' }}</span>
+            <div class="flex items-center gap-4">
+                <div class="flex gap-2">
+                    <div v-for="(m,idx) in milestones" :key="idx" class="flex items-center gap-1">
+                        <div class="w-1.5 h-1.5 rounded-full transition-all duration-500" :class="score>=m.score?'bg-cyan-400 shadow-[0_0_6px_#22d3ee]':'bg-slate-700'"></div>
+                        <span class="text-[7px]" :class="score>=m.score?'text-cyan-400':'text-slate-600'">{{ m.label }}</span>
+                    </div>
+                </div>
+                <span class="text-[9px] font-black" :class="progressPercent>=80?'text-yellow-400':'text-cyan-400'">{{ progressPercent }}%</span>
+                <span class="text-[9px]" :class="pointsRemaining<=0?'text-yellow-400 font-black':'text-slate-500'">{{ pointsRemaining<=0?'✓ BOSS FIGHT!':score+' / '+levelTargetScore+' PTS' }}</span>
+            </div>
+        </div>
+        <div class="w-full bg-slate-800/80 h-2 border border-cyan-500/20 overflow-hidden">
+            <div class="h-full transition-all duration-300" :class="[progressPercent>=100?'bg-gradient-to-r from-red-500 to-yellow-400':progressPercent>=80?'bg-gradient-to-r from-yellow-500 to-yellow-300':'bg-gradient-to-r from-cyan-700 to-cyan-400',progressPercent>=80?'progress-bar-near':'progress-bar-glow']" :style="{width:progressPercent+'%'}"></div>
+        </div>
+    </div>
+    <div v-if="boss&&!boss.isDead&&gameStarted" class="absolute bottom-[-40px] left-0 right-0 z-50 px-4 pb-12">
+        <div class="flex justify-between items-center mb-1 px-1">
+            <span class="text-[9px] tracking-[.3em] text-red-400 uppercase">⚠ BOSS INTEGRITY</span>
+            <span class="text-[9px] text-red-300 font-black">{{ boss.wordsLeft }} SEGMENTS LEFT</span>
+        </div>
+        <div class="w-full bg-slate-900 h-3 border border-red-900/60 overflow-hidden">
+            <div class="h-full transition-all duration-500" :style="{width:(boss.wordsLeft/boss.words.length*100)+'%',background:'linear-gradient(to right,#7f1d1d,#ef4444)'}"></div>
+        </div>
+    </div>
+
+    <!-- Pause -->
+    <div v-if="isPaused" class="absolute inset-0 bg-slate-950/95 z-[100] flex flex-col items-center justify-center">
+        <div class="p-10 border border-cyan-500/30 bg-cyan-500/5 text-center backdrop-blur-md">
+            <h1 class="text-6xl font-black text-cyan-400 mb-8 tracking-tighter">PAUSED</h1>
+            <div class="space-y-4">
+                <button @click="togglePause" class="px-12 py-4 border-2 border-cyan-500 text-cyan-400 font-bold hover:bg-cyan-500 hover:text-slate-950 transition-all w-full">RESUME</button>
+                <button @click="quitToMenu" class="px-12 py-4 border-2 border-red-500 text-red-400 font-bold hover:bg-red-500 hover:text-slate-950 transition-all w-full">QUIT TO MENU</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Complete -->
+    <div v-if="isLevelComplete&&!isGameOver" class="lc-overlay absolute inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden" style="background:radial-gradient(ellipse at 50% 40%,rgba(4,20,50,.98) 0%,rgba(0,0,0,.99) 100%)">
+        <div class="lc-scanline"></div>
+        <canvas id="confettiCanvas" class="absolute inset-0 pointer-events-none" style="z-index:1"></canvas>
+        <div class="lc-card relative z-10 p-10 border border-cyan-500/40 bg-cyan-500/5 text-center backdrop-blur-md max-w-lg w-full mx-4" style="box-shadow:0 0 80px rgba(34,211,238,.12)">
+            <div class="flex justify-center gap-4 mb-6">
+                <span class="lc-star-1 text-5xl" style="filter:drop-shadow(0 0 14px #fbbf24)">★</span>
+                <span class="lc-star-2 text-6xl" style="filter:drop-shadow(0 0 20px #fbbf24)">★</span>
+                <span class="lc-star-3 text-5xl" style="filter:drop-shadow(0 0 14px #fbbf24)">★</span>
+            </div>
+            <div class="lc-title text-[9px] tracking-[.7em] text-cyan-500 mb-3 opacity-70">MISSION COMPLETE</div>
+            <h1 class="lc-title text-5xl font-black text-cyan-300 mb-1 tracking-tighter drop-shadow-[0_0_20px_rgba(34,211,238,.7)]">LEVEL {{ currentLevel }}</h1>
+            <h2 class="lc-title text-3xl font-black text-white mb-8 tracking-tighter">CLEARED</h2>
+            <div class="hidden lc-rank text-6xl font-black mb-3" :class="lcRankColor">RANK {{ lcRank }}</div>
+            <div class="lc-score text-[9px] tracking-[.5em] text-slate-400 mb-1">FINAL SCORE</div>
+            <div class="lc-score text-4xl font-black text-cyan-300 mb-8 drop-shadow-[0_0_10px_rgba(34,211,238,.5)]">{{ score }}</div>
+            <button @click="nextLevel" class="lc-btn px-12 py-4 border-2 border-cyan-500 text-cyan-400 font-bold hover:bg-cyan-500 hover:text-slate-950 transition-all w-full tracking-widest">{{ currentLevel>=5&&gameMode==='campaign'?'FINISH':'NEXT LEVEL ▶' }}</button>
+        </div>
+    </div>
+
+    <!-- Game Over -->
+    <div v-if="isGameOver" class="absolute inset-0 bg-slate-950/95 z-[100] flex flex-col items-center justify-center">
+        <div class="p-10 border border-red-500/30 bg-red-500/5 text-center backdrop-blur-md">
+            <h1 class="text-7xl font-black text-red-600 mb-2 tracking-tighter">CONNECTION LOST</h1>
+            <p class="text-slate-400 mb-2 tracking-widest uppercase">{{ gameMode==='endless'?'Wave':'Level' }}: {{ currentLevel }}</p>
+            <p class="text-slate-400 mb-10 tracking-widest uppercase">Final Points: {{ score }}</p>
+            <button @click="backToMenu" class="px-12 py-4 border-2 border-cyan-500 text-cyan-400 font-bold hover:bg-cyan-500 hover:text-slate-950 transition-all">BACK TO MENU</button>
+        </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div v-if="!gameStarted&&!isGameOver&&!isLevelComplete" class="absolute inset-0 bg-slate-950/90 z-[100] flex flex-col items-center justify-center">
+        <h1 class="text-7xl font-black italic mb-2 tracking-tighter">STRIKE<span class="text-cyan-500">TYPE</span></h1>
+        <p class="text-slate-500 tracking-[.5em] text-[10px] mb-12 uppercase">Advanced Neural Interface</p>
+        <div v-if="!modeSelected" class="space-y-4">
+            <p class="text-cyan-400 text-lg mb-6">SELECT GAME MODE</p>
+            <button @click="selectMode('campaign')" class="block w-full px-12 py-4 bg-cyan-600 font-black text-xl skew-x-[-15deg] hover:bg-cyan-400 transition-all shadow-[0_0_20px_rgba(34,211,238,.4)]"><span class="inline-block skew-x-[15deg]">CAMPAIGN (LEVEL 1-5)</span></button>
+            <button @click="selectMode('endless')" class="block w-full px-12 py-4 bg-purple-600 font-black text-xl skew-x-[-15deg] hover:bg-purple-400 transition-all shadow-[0_0_20px_rgba(168,85,247,.4)]"><span class="inline-block skew-x-[15deg]">ENDLESS MODE</span></button>
+        </div>
+        <div v-if="modeSelected&&gameMode==='campaign'" class="space-y-4">
+            <p class="text-cyan-400 text-lg mb-6">SELECT LEVEL</p>
+            <button v-for="lvl in 5" :key="lvl" @click="startGame(lvl)" class="block w-full px-12 py-4 bg-cyan-600 font-black text-xl skew-x-[-15deg] hover:bg-cyan-400 transition-all shadow-[0_0_20px_rgba(34,211,238,.4)]"><span class="inline-block skew-x-[15deg]">LEVEL {{ lvl }}</span></button>
+            <button @click="backMenu" class="block w-full px-12 py-4 bg-slate-800 font-black text-xl skew-x-[-15deg] hover:bg-slate-700 transition-all"><span class="inline-block skew-x-[15deg]">BACK</span></button>
+        </div>
+        <div v-if="modeSelected&&gameMode==='endless'" class="space-y-4">
+            <p class="text-purple-400 text-lg mb-6">ENDLESS MODE - Difficulty Increases Every Wave</p>
+            <button @click="startGame(1)" class="block w-full px-12 py-4 bg-purple-600 font-black text-xl skew-x-[-15deg] hover:bg-purple-400 transition-all shadow-[0_0_20px_rgba(168,85,247,.4)]"><span class="inline-block skew-x-[15deg]">START</span></button>
+            <button @click="backMenu" class="block w-full px-12 py-4 bg-slate-800 font-black text-xl skew-x-[-15deg] hover:bg-slate-700 transition-all"><span class="inline-block skew-x-[15deg]">BACK</span></button>
+        </div>
+    </div>
+
+    <!-- Bubbles (tetap Vue karena perlu interaksi teks) -->
+    <div v-for="bubble in bubbles" :key="bubble.id"
+         class="absolute flex flex-col items-center justify-center rounded-xl border-2 bg-slate-900/40 backdrop-blur-sm transition-all duration-75"
+         :class="[bubble.isDestroying?'bubble-destroying border-yellow-400':(bubble.isCompleted?'bubble-complete':(bubble.isActive?'bubble-active':'border-slate-700 bubble-glow')),bubble.isShaking?'shake-anim border-red-600':'']"
+         :style="{left:bubble.x+'px',top:bubble.y+'px',width:'160px',height:'60px',zIndex:20}">
+        <div v-if="bubble.wrongChar" class="absolute left-1/2 -translate-x-1/2 -translate-y-1/2 top-[-20px] text-red-500 font-black text-3xl animate-pulse">{{ bubble.wrongChar }}</div>
+        <div class="text-lg font-black tracking-[.2em]">
+            <span class="text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,.7)]">{{ bubble.text.substring(0,bubble.typedIndex) }}</span>
+            <span class="text-slate-400 opacity-60">{{ bubble.text.substring(bubble.typedIndex) }}</span>
+        </div>
+    </div>
+
+    <!-- Cannon -->
+    <div v-if="!isPaused" class="absolute bottom-[20px] left-1/2 -translate-x-1/2 flex flex-col items-center" style="z-index:25">
+        <div :class="{'recoil':shooting}">
+            <div class="w-2 h-6 bg-gradient-to-t from-cyan-500 to-cyan-300 rounded-full shadow-[0_0_20px_cyan]"></div>
+        </div>
+        <div class="w-28 h-8 bg-gray-800 border-t-4 border-cyan-500 rounded-t-3xl shadow-lg relative">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-12 h-1 bg-cyan-400/80 rounded-full shadow-[0_0_10px_cyan]"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp, ref, computed, onUnmounted, nextTick } = Vue;
+
+createApp({
+    setup() {
+        const words = ["SECURITY","OVERRIDE","PROTOCOL","NETWORK","ENCRYPT","TERMINAL","GATEWAY","FIREWALL","RUNTIME","VERSION","UPLINK","SHIELD","QUANTUM","MODULE","SYNTAX","CIPHER","VECTOR","PAYLOAD","ACCESS","BREACH"];
+        const bossWords = {
+            campaign: { 1:["NEURAL","CORE","BREACH","INIT","NOW"], 2:["OVERRIDE","ALL","SYSTEM","FIREWALL","CODE"], 3:["QUANTUM","CIPHER","LOCK","DECRYPT","FAIL"], 4:["VECTOR","PAYLOAD","UPLOAD","ACCESS","GRANTED"], 5:["TERMINATE","ALL","NEURAL","LINK","PROTOCOL"] },
+            endless: ["NEURAL","OVERRIDE","QUANTUM","PAYLOAD","BREACH"],
+        };
+
+        // Vue state (hanya yg dirender di template)
+        const gameStarted = ref(false), isGameOver = ref(false), isLevelComplete = ref(false), isPaused = ref(false);
+        const score = ref(0), missed = ref(0), bubbles = ref([]), activeBubbleId = ref(null), shooting = ref(false);
+        const currentLevel = ref(1), gameMode = ref('campaign'), modeSelected = ref(false), levelTargetScore = ref(0);
+        const killStreak = ref(0), specialReady = ref(false), shockwaves = ref([]);
+        const showFlash = ref(false), showRedFlash = ref(false), showSpecialLabel = ref(false);
+        const boss = ref(null), showBossWarning = ref(false), bossWarningCount = ref(0);
+        let swId = 0, bossWarningTimer = null, bossSpawned = false, confettiFrame = null;
+
+        // ── Plain JS arrays (TIDAK pakai Vue ref) ──
+        let bullets = [];   // { x,y,tx,ty,vx,vy,color,glowColor,angle,isBoss }
+        let particles = []; // { x,y,vx,vy,life,size,r,g,b }
+        const MAX_PARTICLES = 120;
+
+        const lcRank = computed(() => {
+            if (score.value >= levelTargetScore.value*2) return 'S';
+            if (score.value >= levelTargetScore.value*1.5) return 'A';
+            if (score.value >= levelTargetScore.value*1.2) return 'B';
+            return 'C';
+        });
+        const lcRankColor = computed(() => ({S:'text-yellow-400',A:'text-cyan-400',B:'text-green-400',C:'text-slate-400'}[lcRank.value]));
+        const progressPercent = computed(() => !levelTargetScore.value ? 0 : Math.min(100, Math.floor(score.value/levelTargetScore.value*100)));
+        const pointsRemaining = computed(() => Math.max(0, levelTargetScore.value - score.value));
+        const milestones = computed(() => { const t=levelTargetScore.value; return [{score:Math.floor(t*.25),label:'25%'},{score:Math.floor(t*.5),label:'50%'},{score:Math.floor(t*.75),label:'75%'},{score:t,label:'100%'}]; });
+
+        let gameLoop = null, spawnInterval = null, bId = 0, bltId = 0;
+
+        const levelConfig = { campaign: {
+            1:{targetScore:150, spawnDelay:2200,speedMultiplier:1},
+            2:{targetScore:300, spawnDelay:1800,speedMultiplier:1.2},
+            3:{targetScore:500, spawnDelay:1500,speedMultiplier:1.4},
+            4:{targetScore:750, spawnDelay:1200,speedMultiplier:1.6},
+            5:{targetScore:1000,spawnDelay:1000,speedMultiplier:1.8},
+        }};
+
+        // ══════════════════════════════════════════
+        //  AUDIO (Web Audio API — procedural)
+        // ══════════════════════════════════════════
+        let audioCtx = null;
+        const getAudio = () => {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx;
+        };
+
+        // Slot untuk file audio eksternal. Isi path-nya kalau sudah punya file.
+        // Kalau kosong (''), akan pakai suara procedural.
+        const AUDIO_FILES = {
+            shoot:      '',
+            explode:    'explode.wav',
+            bossHit:    'boss-hit.wav',
+            bossKill:   'boss-explode.wav',
+            error:      '',
+            special:    'special.wav',
+            bossAppear: 'boss-appear.wav',
+            playerDead: 'player-dead.wav',
+        };
+        const audioBuffers = {};
+        const loadAudioFile = async (key, path) => {
+            try {
+                const res = await fetch(path);
+                const buf = await res.arrayBuffer();
+                audioBuffers[key] = await getAudio().decodeAudioData(buf);
+            } catch(e) {}
+        };
+        const playBuffer = (key, vol=1) => {
+            const buf = audioBuffers[key];
+            if (!buf) return;
+            const ctx = getAudio();
+            const src = ctx.createBufferSource();
+            const gain = ctx.createGain();
+            src.buffer = buf; gain.gain.value = vol;
+            src.connect(gain); gain.connect(ctx.destination);
+            src.start();
+        };
+
+        // Procedural synth sounds
+        const playShoot = () => {
+            if (AUDIO_FILES.shoot) { playBuffer('shoot', 0.4); return; }
+            try {
+                const ctx = getAudio();
+                const osc = ctx.createOscillator(), gain = ctx.createGain();
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime+0.08);
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.1);
+                osc.start(); osc.stop(ctx.currentTime+0.1);
+            } catch(e) {}
+        };
+        const playExplode = () => {
+            if (AUDIO_FILES.explode) { playBuffer('explode', 0.5); return; }
+            try {
+                const ctx = getAudio();
+                const buf = ctx.createBuffer(1, ctx.sampleRate*0.25, ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i=0; i<data.length; i++) data[i] = (Math.random()*2-1) * Math.pow(1-i/data.length, 1.5);
+                const src = ctx.createBufferSource(), gain = ctx.createGain();
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass'; filter.frequency.value = 800;
+                src.buffer = buf; gain.gain.setValueAtTime(0.4, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.25);
+                src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+                src.start();
+            } catch(e) {}
+        };
+        const playBossHit = () => {
+            if (AUDIO_FILES.bossHit) { playBuffer('bossHit', 0.5); return; }
+            try {
+                const ctx = getAudio();
+                const osc = ctx.createOscillator(), gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(60, ctx.currentTime+0.2);
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.22);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime+0.22);
+            } catch(e) {}
+        };
+        const playBossKill = () => {
+            if (AUDIO_FILES.bossKill) { playBuffer('bossKill', 0.7); return; }
+            try {
+                const ctx = getAudio();
+                [100,150,200,300].forEach((f,i) => {
+                    const osc=ctx.createOscillator(), gain=ctx.createGain();
+                    osc.type='sine'; osc.frequency.value=f;
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime+i*.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+i*.08+0.4);
+                    osc.connect(gain); gain.connect(ctx.destination);
+                    osc.start(ctx.currentTime+i*.08); osc.stop(ctx.currentTime+i*.08+0.4);
+                });
+            } catch(e) {}
+        };
+        const playError = () => {
+            if (AUDIO_FILES.error) { playBuffer('error', 0.3); return; }
+            try {
+                const ctx = getAudio();
+                const osc = ctx.createOscillator(), gain = ctx.createGain();
+                osc.type = 'square'; osc.frequency.value = 120;
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.12);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime+0.12);
+            } catch(e) {}
+        };
+        const playSpecial = () => {
+            if (AUDIO_FILES.special) { playBuffer('special', 0.6); return; }
+            try {
+                const ctx = getAudio();
+                const osc = ctx.createOscillator(), gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(200, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(2000, ctx.currentTime+0.4);
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.6);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime+0.6);
+            } catch(e) {}
+        };
+        const playBossAppear = () => {
+            if (AUDIO_FILES.bossAppear) { playBuffer('bossAppear', 0.8); return; }
+            // fallback procedural: low rumble + rising tone
+            try {
+                const ctx = getAudio();
+                const osc = ctx.createOscillator(), gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(50, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(300, ctx.currentTime+0.8);
+                gain.gain.setValueAtTime(0.4, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.9);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime+0.9);
+            } catch(e) {}
+        };
+        const playPlayerDead = () => {
+            if (AUDIO_FILES.playerDead) { playBuffer('playerDead', 0.8); return; }
+            // fallback procedural: descending explosion
+            try {
+                const ctx = getAudio();
+                const buf = ctx.createBuffer(1, ctx.sampleRate*0.5, ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i=0; i<data.length; i++) data[i] = (Math.random()*2-1)*Math.pow(1-i/data.length,0.8);
+                const src = ctx.createBufferSource(), gain = ctx.createGain();
+                const filter = ctx.createBiquadFilter();
+                filter.type='lowpass'; filter.frequency.value=500;
+                src.buffer=buf; gain.gain.setValueAtTime(0.6, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.5);
+                src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+                src.start();
+            } catch(e) {}
+        };
+
+        // Preload file audio kalau ada
+        Object.entries(AUDIO_FILES).forEach(([k,v]) => { if(v) loadAudioFile(k,v); });
+
+        // ══════════════════════════════════════════
+        //  CANVAS (stars + bullets + particles)
+        // ══════════════════════════════════════════
+        let gameCanvas, gCtx;
+        let stars = [], starAnimFrame = null;
+
+        const initCanvas = () => {
+            gameCanvas = document.getElementById('gameCanvas');
+            gameCanvas.width = window.innerWidth;
+            gameCanvas.height = window.innerHeight;
+            gCtx = gameCanvas.getContext('2d');
+
+            stars = Array.from({length:160}, () => ({
+                x: Math.random()*gameCanvas.width, y: Math.random()*gameCanvas.height,
+                s: Math.random()*2+0.3, speed: Math.random()*0.35+0.05,
+                opacity: Math.random()*0.6+0.1,
+                td: Math.random()>.5?1:-1, ts: Math.random()*0.006+0.001
+            }));
+            drawCanvas();
+        };
+
+        // Tambah partikel ke plain array (bukan Vue ref)
+        const addParticles = (x, y, colorHex, count) => {
+            if (particles.length >= MAX_PARTICLES) return;
+            const actual = Math.min(count, MAX_PARTICLES - particles.length);
+            // parse hex ke r,g,b sekali saja
+            const r=parseInt(colorHex.slice(1,3),16), g=parseInt(colorHex.slice(3,5),16), b=parseInt(colorHex.slice(5,7),16);
+            for (let i=0; i<actual; i++) particles.push({
+                x, y, vx:(Math.random()-.5)*10, vy:(Math.random()-.5)*10,
+                life:1, size:Math.random()*3+1, r, g, b
+            });
+        };
+
+        const drawCanvas = () => {
+            const w=gameCanvas.width, h=gameCanvas.height;
+            gCtx.fillStyle='#000'; gCtx.fillRect(0,0,w,h);
+
+            // Stars
+            stars.forEach(s => {
+                s.y+=s.speed; if(s.y>h){s.y=0;s.x=Math.random()*w;}
+                s.opacity+=s.td*s.ts;
+                if(s.opacity>=.85){s.opacity=.85;s.td=-1;} if(s.opacity<=.05){s.opacity=.05;s.td=1;}
+                gCtx.beginPath(); gCtx.arc(s.x,s.y,s.s/2,0,Math.PI*2);
+                gCtx.fillStyle=`rgba(255,255,255,${s.opacity})`; gCtx.fill();
+            });
+
+            // Bullets
+            for (let i=bullets.length-1; i>=0; i--) {
+                const b=bullets[i];
+                const dx=b.tx-b.x, dy=b.ty-b.y, dist=Math.sqrt(dx*dx+dy*dy);
+                if (dist < 30) {
+                    // hit!
+                    if (b.isBoss) {
+                        addParticles(b.x,b.y,'#ef4444',5);
+                    } else if (b.targetBubble) {
+                        const bubble = bubbles.value.find(bub=>bub.id===b.targetBubble);
+                        if (bubble) {
+                            addParticles(b.x,b.y, b.isCorrect?'#22d3ee':'#ef4444', 6);
+                            if (b.isFinal) {
+                                score.value += bubble.text.length*10;
+                                addParticles(b.x,b.y,'#fbbf24',10);
+                                addParticles(b.x,b.y,'#f97316',6);
+                                playExplode();
+                                bubble.pendingRemove = true; // tandai, hapus di update()
+                            }
+                        }
+                    }
+                    bullets.splice(i,1);
+                } else {
+                    const spd=b.speed;
+                    b.x+=(dx/dist)*spd; b.y+=(dy/dist)*spd;
+                    if(b.y<-60||b.x<-60||b.x>w+60) { bullets.splice(i,1); continue; }
+                    // draw bullet
+                    gCtx.save();
+                    gCtx.translate(b.x,b.y); gCtx.rotate(b.angle*Math.PI/180);
+                    gCtx.shadowColor=b.glowColor; gCtx.shadowBlur=12;
+                    gCtx.fillStyle=b.color;
+                    gCtx.fillRect(-1.5,-12,3,24);
+                    gCtx.restore();
+                }
+            }
+
+            // Particles
+            for (let i=particles.length-1; i>=0; i--) {
+                const p=particles[i];
+                p.x+=p.vx; p.y+=p.vy; p.vx*=0.94; p.vy*=0.94; p.life-=0.035;
+                if(p.life<=0){particles.splice(i,1);continue;}
+                gCtx.beginPath(); gCtx.arc(p.x,p.y,p.size*p.life,0,Math.PI*2);
+                gCtx.shadowColor=`rgb(${p.r},${p.g},${p.b})`; gCtx.shadowBlur=6;
+                gCtx.fillStyle=`rgba(${p.r},${p.g},${p.b},${p.life})`;
+                gCtx.fill();
+            }
+            gCtx.shadowBlur=0;
+
+            starAnimFrame = requestAnimationFrame(drawCanvas);
+        };
+
+        // ══════════════════════════════════════════
+        //  CONFETTI
+        // ══════════════════════════════════════════
+        const startConfetti = () => {
+            nextTick(() => {
+                const cc=document.getElementById('confettiCanvas'); if(!cc)return;
+                cc.width=window.innerWidth; cc.height=window.innerHeight;
+                const ctx=cc.getContext('2d');
+                const colors=['#22d3ee','#fbbf24','#a78bfa','#34d399','#f87171','#60a5fa'];
+                let pieces=Array.from({length:80},()=>({
+                    x:Math.random()*cc.width, y:-20, w:Math.random()*8+4, h:Math.random()*4+2,
+                    color:colors[Math.floor(Math.random()*colors.length)],
+                    vx:(Math.random()-.5)*3, vy:Math.random()*4+2,
+                    rot:Math.random()*360, rs:(Math.random()-.5)*6, life:1
+                }));
+                const draw=()=>{
+                    ctx.clearRect(0,0,cc.width,cc.height);
+                    pieces.forEach(p=>{
+                        p.x+=p.vx; p.y+=p.vy; p.rot+=p.rs; p.life-=0.004;
+                        if(p.y>cc.height){p.y=-10;p.x=Math.random()*cc.width;p.life=1;}
+                        ctx.save(); ctx.globalAlpha=Math.max(0,p.life);
+                        ctx.translate(p.x+p.w/2,p.y+p.h/2); ctx.rotate(p.rot*Math.PI/180);
+                        ctx.fillStyle=p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+                        ctx.restore();
+                    });
+                    pieces=pieces.filter(p=>p.life>0);
+                    if(pieces.length>0) confettiFrame=requestAnimationFrame(draw);
+                };
+                draw();
+            });
+        };
+
+        // ══════════════════════════════════════════
+        //  BOSS
+        // ══════════════════════════════════════════
+        const triggerBossWarning = () => {
+            clearInterval(spawnInterval);
+            bubbles.value.forEach(b=>b.isDestroying=true);
+            setTimeout(()=>{bubbles.value=[];activeBubbleId.value=null;},400);
+            showBossWarning.value=true; bossWarningCount.value=0;
+            playBossAppear();
+            let n=0; const di=setInterval(()=>{ bossWarningCount.value=++n; if(n>=5)clearInterval(di); },320);
+            bossWarningTimer=setTimeout(()=>{ showBossWarning.value=false; spawnBoss(); },2600);
+        };
+
+        const spawnBoss = () => {
+            const w=gameMode.value==='campaign'?bossWords.campaign[currentLevel.value]:bossWords.endless;
+            boss.value={words:[...w],currentWordIndex:0,typedIndex:0,wordsLeft:w.length,y:-30,speed:0.15+currentLevel.value*0.04,isEntering:true,isDying:false,isDead:false,isShaking:false,wrongChar:'',hpShake:false};
+            setTimeout(()=>{if(boss.value)boss.value.isEntering=false;},700);
+        };
+
+        const handleBossKey = (char) => {
+            const b=boss.value; if(!b||b.isDying||b.isDead)return;
+            const word=b.words[b.currentWordIndex]; if(!word)return;
+            if(word[b.typedIndex]===char){
+                b.typedIndex++;
+                // fire bullet to boss
+                const sx=window.innerWidth/2, sy=window.innerHeight-60, ty=b.y+80;
+                const ang=Math.atan2(ty-sy,0)*180/Math.PI+90;
+                bullets.push({x:sx,y:sy,tx:sx,ty:ty,isBoss:true,isCorrect:true,isFinal:false,angle:ang,speed:35,color:'#ef4444',glowColor:'#ef4444',targetBubble:null});
+                shooting.value=true; setTimeout(()=>shooting.value=false,200);
+                playShoot();
+                if(b.typedIndex>=word.length){
+                    b.currentWordIndex++; b.typedIndex=0; b.wordsLeft--;
+                    b.hpShake=true; setTimeout(()=>{if(boss.value)boss.value.hpShake=false;},300);
+                    addParticles(window.innerWidth/2,b.y+60,'#ef4444',12);
+                    addParticles(window.innerWidth/2,b.y+60,'#fbbf24',6);
+                    playBossHit();
+                    if(b.wordsLeft<=0) killBoss();
+                }
+            } else {
+                b.isShaking=true; b.wrongChar=char;
+                setTimeout(()=>{if(boss.value){boss.value.isShaking=false;boss.value.wrongChar='';}},300);
+                playError();
+            }
+        };
+
+        const killBoss = () => {
+            if(!boss.value)return;
+            boss.value.isDying=true;
+            const bx=window.innerWidth/2, by=boss.value.y+60;
+            for(let i=0;i<6;i++) setTimeout(()=>{
+                addParticles(bx+(Math.random()-.5)*120,by+(Math.random()-.5)*50,'#ef4444',10);
+                addParticles(bx+(Math.random()-.5)*80,by+(Math.random()-.5)*40,'#fbbf24',6);
+            },i*120);
+            showFlash.value=true; setTimeout(()=>showFlash.value=false,600);
+            playBossKill();
+            setTimeout(()=>{ boss.value=null; setTimeout(()=>triggerLevelComplete(),1400); },900);
+        };
+
+        const triggerLevelComplete = () => {
+            gameStarted.value=false; isLevelComplete.value=true;
+            window.removeEventListener('keydown',handleKeyDown);
+            clearInterval(spawnInterval); cancelAnimationFrame(gameLoop);
+            startConfetti();
+        };
+
+        // ══════════════════════════════════════════
+        //  SPECIAL
+        // ══════════════════════════════════════════
+        const activateSpecial = () => {
+            if(!specialReady.value||!gameStarted.value||isPaused.value)return;
+            specialReady.value=false; killStreak.value=0;
+            const ox=window.innerWidth/2, oy=window.innerHeight-40, maxSize=Math.max(window.innerWidth,window.innerHeight)*2.5;
+            for(let i=0;i<4;i++) setTimeout(()=>{
+                const id=swId++;
+                shockwaves.value.push({id,x:ox,y:oy,size:maxSize,opacity:1-i*.18,duration:700+i*80});
+                setTimeout(()=>{shockwaves.value=shockwaves.value.filter(s=>s.id!==id);},900);
+            },i*100);
+            showFlash.value=true; setTimeout(()=>showFlash.value=false,600);
+            showSpecialLabel.value=true; setTimeout(()=>showSpecialLabel.value=false,1000);
+            playSpecial();
+            bubbles.value.forEach(b=>{
+                b.isDestroying=true;
+                addParticles(b.x+80,b.y+30,'#fbbf24',8);
+                addParticles(b.x+80,b.y+30,'#f97316',4);
+            });
+            setTimeout(()=>{bubbles.value=[];activeBubbleId.value=null;},380);
+        };
+
+        const registerKill = () => {
+            if(specialReady.value)return;
+            if(++killStreak.value>=5){killStreak.value=5;specialReady.value=true;}
+        };
+
+        const selectMode=(mode)=>{gameMode.value=mode;modeSelected.value=true;};
+        const backMenu=()=>{modeSelected.value=false;};
+
+        const startGame=(level=1)=>{
+            gameStarted.value=true; isPaused.value=false; isGameOver.value=false; isLevelComplete.value=false;
+            currentLevel.value=level; score.value=0; missed.value=0;
+            bubbles.value=[]; activeBubbleId.value=null; killStreak.value=0; specialReady.value=false;
+            shockwaves.value=[]; showFlash.value=false; showRedFlash.value=false; showSpecialLabel.value=false;
+            boss.value=null; showBossWarning.value=false; bossSpawned=false;
+            bullets=[]; particles=[];
+            if(bossWarningTimer)clearTimeout(bossWarningTimer);
+            cancelAnimationFrame(confettiFrame);
+            levelTargetScore.value=gameMode.value==='campaign'?levelConfig.campaign[level].targetScore:200+(level*150);
+            window.addEventListener('keydown',handleKeyDown);
+            gameLoop=requestAnimationFrame(update);
+            spawnInterval=setInterval(spawnBubble,getSpawnDelay());
+        };
+
+        const togglePause=()=>{isPaused.value=!isPaused.value;};
+        const quitToMenu=()=>{endGame();backToMenu();};
+        const getSpawnDelay=()=>gameMode.value==='campaign'?levelConfig.campaign[currentLevel.value].spawnDelay:Math.max(500,2200-currentLevel.value*200);
+        const getSpeedMultiplier=()=>gameMode.value==='campaign'?levelConfig.campaign[currentLevel.value].speedMultiplier:1+currentLevel.value*.15;
+
+        const spawnBubble=()=>{
+            if(!gameStarted.value||isPaused.value||boss.value||bossSpawned)return;
+            const pad=20, bw=160, minX=pad, maxX=window.innerWidth-bw-pad;
+            const x=Math.random()*(Math.max(minX,maxX)-minX)+minX;
+            const text=words[Math.floor(Math.random()*words.length)];
+            bubbles.value.push({id:bId++,text,typedIndex:0,isCompleted:false,x,y:-80,speed:(0.7+score.value/1500)*getSpeedMultiplier(),isActive:false,isShaking:false,wrongChar:'',isDestroying:false});
+        };
+
+        const handleKeyDown=(e)=>{
+            if(e.key==='Enter'){activateSpecial();return;}
+            const char=e.key.toUpperCase();
+            if(!/^[A-Z]$/.test(char))return;
+            if(boss.value&&!boss.value.isDying&&!boss.value.isDead){handleBossKey(char);return;}
+            let target=null;
+            if(activeBubbleId.value===null){
+                target=bubbles.value.find(b=>!b.isCompleted&&!b.isDestroying&&b.text[0]===char);
+                if(target)activeBubbleId.value=target.id;
+            } else { target=bubbles.value.find(b=>b.id===activeBubbleId.value); }
+            const sx=window.innerWidth/2, sy=window.innerHeight-70;
+            if(target&&!target.isCompleted&&!target.isDestroying){
+                if(target.text[target.typedIndex]===char){
+                    target.typedIndex++;
+                    const isFinal=target.typedIndex===target.text.length;
+                    if(isFinal){target.isCompleted=true;activeBubbleId.value=null;registerKill();}
+                    const tx=target.x+80, ty=target.y+30;
+                    const ang=Math.atan2(ty-sy,tx-sx)*180/Math.PI+90;
+                    bullets.push({x:sx,y:sy,tx,ty,isBoss:false,isCorrect:true,isFinal,angle:ang,speed:30,color:'#22d3ee',glowColor:'#22d3ee',targetBubble:target.id});
+                    shooting.value=true; setTimeout(()=>shooting.value=false,200);
+                    playShoot();
+                } else {
+                    target.isShaking=true; target.wrongChar=char;
+                    setTimeout(()=>{target.isShaking=false;target.wrongChar='';},300);
+                    const tx=target.x+80, ty=target.y+30;
+                    const ang=Math.atan2(ty-sy,tx-sx)*180/Math.PI+90;
+                    bullets.push({x:sx,y:sy,tx,ty,isBoss:false,isCorrect:false,isFinal:false,angle:ang,speed:30,color:'#ef4444',glowColor:'#ef4444',targetBubble:null});
+                    playError();
+                }
+            } else {
+                // Tidak ada target — peluru nyasar ke arah acak
+                const tx=Math.random()*window.innerWidth, ty=Math.random()*(window.innerHeight*0.6);
+                const ang=Math.atan2(ty-sy,tx-sx)*180/Math.PI+90;
+                bullets.push({x:sx,y:sy,tx,ty,isBoss:false,isCorrect:false,isFinal:false,angle:ang,speed:30,color:'#ef4444',glowColor:'#ef4444',targetBubble:null});
+                shooting.value=true; setTimeout(()=>shooting.value=false,200);
+                playShoot();
+            }
+        };
+
+        const update=()=>{
+            if(!gameStarted.value||isPaused.value){gameLoop=requestAnimationFrame(update);return;}
+
+            if(score.value>=levelTargetScore.value&&!bossSpawned&&!showBossWarning.value&&!boss.value){
+                bossSpawned=true; triggerBossWarning();
+            }
+
+            if(boss.value&&!boss.value.isDying&&!boss.value.isDead){
+                boss.value.y+=boss.value.speed;
+                if(boss.value.y>window.innerHeight-80){
+                    showRedFlash.value=true; setTimeout(()=>showRedFlash.value=false,400);
+                    endGame(); return;
+                }
+            }
+
+            // Flush bubbles yang sudah ditandai pendingRemove oleh canvas loop
+            bubbles.value.filter(b=>b.pendingRemove).forEach(b=>removeBubble(b.id));
+
+            bubbles.value.forEach(b=>{
+                if(b.isDestroying||b.pendingRemove)return;
+                b.y+=b.speed;
+                if(b.y>window.innerHeight-80){
+                    missed.value++;
+                    addParticles(b.x+80,b.y+30,'#ef4444',8);
+                    removeBubble(b.id);
+                    if(missed.value>=5)endGame();
+                }
+            });
+
+            gameLoop=requestAnimationFrame(update);
+        };
+
+        const removeBubble=(id)=>{
+            bubbles.value=bubbles.value.filter(b=>b.id!==id);
+            if(activeBubbleId.value===id)activeBubbleId.value=null;
+        };
+
+        const nextLevel=()=>{
+            cancelAnimationFrame(confettiFrame); isLevelComplete.value=false;
+            if(gameMode.value==='campaign'){if(currentLevel.value<5)startGame(currentLevel.value+1);else endGame();}
+            else startGame(currentLevel.value+1);
+        };
+
+        const endGame=()=>{
+            gameStarted.value=false; isGameOver.value=true; isPaused.value=false;
+            playPlayerDead();
+            window.removeEventListener('keydown',handleKeyDown);
+            clearInterval(spawnInterval); cancelAnimationFrame(gameLoop);
+            if(bossWarningTimer)clearTimeout(bossWarningTimer);
+        };
+
+        const backToMenu=()=>{isGameOver.value=false;modeSelected.value=false;gameStarted.value=false;isPaused.value=false;};
+
+        Vue.onMounted(()=>{
+            initCanvas();
+            window.addEventListener('resize',()=>{if(gameCanvas){gameCanvas.width=window.innerWidth;gameCanvas.height=window.innerHeight;}});
+        });
+        onUnmounted(()=>{endGame();cancelAnimationFrame(starAnimFrame);cancelAnimationFrame(confettiFrame);});
+
+        return {
+            gameStarted,isGameOver,isLevelComplete,isPaused,score,missed,bubbles,
+            startGame,shooting,currentLevel,gameMode,modeSelected,
+            selectMode,backMenu,nextLevel,backToMenu,togglePause,quitToMenu,
+            levelTargetScore,progressPercent,pointsRemaining,milestones,
+            killStreak,specialReady,shockwaves,showFlash,showRedFlash,showSpecialLabel,activateSpecial,
+            boss,showBossWarning,bossWarningCount,lcRank,lcRankColor,
+        };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
